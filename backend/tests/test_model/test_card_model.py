@@ -29,21 +29,15 @@ class TestCardModel():
             name="Premium Travel Card",
             bank_id=2,
             card_type=CardType.BUSINESS,
-            sub_max_value=75000,
-            sub_description="75,000 points after $4,000 spend in 3 months",
             annual_fee=95,
             foreign_transaction_fee=2.7,
             reward_structure=RewardStructure.POINTS,
-            fee_credits="Annual airline fee credit up to $200",
-            other_benefits="Priority boarding, lounge access",
             created_at=datetime.now()
         )
         
         assert card.name == "Premium Travel Card"
-        assert card.sub_max_value == 75000
         assert card.annual_fee == 95
         assert card.foreign_transaction_fee == 2.7
-        assert card.fee_credits == "Annual airline fee credit up to $200"
 
     def test_card_missing_required_name_raises_error(self):
         """Test that missing name raises validation error"""

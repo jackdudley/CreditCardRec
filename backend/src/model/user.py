@@ -3,8 +3,9 @@ from .enums import SpendingCategoryType, CreditScoreRating
 from datetime import datetime
 from typing import List, Optional
 
-class SpendingCategory(BaseModel):
+class SpendingCategoryUser(BaseModel):
     id: Optional[int] = None
+    user_id: int
     category: SpendingCategoryType
     user_spend: float
     created_at: Optional[datetime] = None
@@ -17,7 +18,7 @@ class AuthorizedUserInfo(BaseModel):
     user_id: int
     bank_id: int
     add_after_age_eighteen: bool
-    since: datetime
+    since: Optional[datetime] = None
     created_at: Optional[datetime] = None
 
     def __eq__(self, other):
@@ -28,7 +29,7 @@ class User(BaseModel):
     name: str
     email: EmailStr
     credit_score: CreditScoreRating
-    spending_categories: List[SpendingCategory]
+    spending_categories: List[SpendingCategoryUser] = []
     annual_income: int
     created_at: Optional[datetime] = None
 

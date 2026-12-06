@@ -1,6 +1,6 @@
 from src.model.user import User, SpendingCategoryUser
 from src.model.card import Bank
-from src.model.enums import SpendingCategory
+from src.model.enums import SpendingCategoryType
 class TestUserRepository():
 
     def test_create_user(self, user_repo):
@@ -130,7 +130,7 @@ class TestUserRepository():
 
         spending_cat = SpendingCategoryUser(
             user_id=user.id,
-            category=SpendingCategory.GAS,
+            category=SpendingCategoryType.GAS,
             user_spend=300
         )
 
@@ -140,7 +140,7 @@ class TestUserRepository():
 
         #Assert
 
-        assert result.category==SpendingCategory.GAS
+        assert result.category==SpendingCategoryType.GAS
         assert result.user_id==user.id
         assert result.user_spend==300
         assert result.id is not None
@@ -154,7 +154,7 @@ class TestUserRepository():
 
         spending_cat = SpendingCategoryUser(
             user_id=user.id,
-            category=SpendingCategory.GAS,
+            category=SpendingCategoryType.GAS,
             user_spend=300
         )
         
@@ -176,7 +176,7 @@ class TestUserRepository():
 
         spending_cat = SpendingCategoryUser(
             user_id=user.id,
-            category=SpendingCategory.GAS,
+            category=SpendingCategoryType.GAS,
             user_spend=300
         )
         
@@ -229,13 +229,13 @@ class TestUserRepository():
 
         spending_cat = SpendingCategoryUser(
             user_id=user.id,
-            category=SpendingCategory.GAS,
+            category=SpendingCategoryType.GAS,
             user_spend=300
         )
 
         spending_cat_two = SpendingCategoryUser(
             user_id=user.id,
-            category=SpendingCategory.PUBLIC_TRANSIT,
+            category=SpendingCategoryType.PUBLIC_TRANSIT,
             user_spend=50
         )
 

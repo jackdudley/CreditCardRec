@@ -6,6 +6,17 @@ from src.model.user import AuthorizedUserInfo
 
 load_dotenv()
 
+def _row_to_info(row) -> AuthorizedUserInfo:
+    """Map a SELECT * / RETURNING * row (column order from migrations/003)"""
+    return AuthorizedUserInfo(
+        id=row[0],
+        user_id=row[1],
+        bank_id=row[2],
+        add_after_age_eighteen=row[3],
+        since=row[4],
+        created_at=row[5]
+    )
+
 class AuthorizedUserRepository():
 
     def __init__(self, database_url=None):
@@ -16,9 +27,9 @@ class AuthorizedUserRepository():
         with psycopg.connect(self.database_url) as conn:
             with conn.cursor() as cur:
                 cur.execute("""
-                    INSERT INTO authorized_user_info (user_id, bank_id, add_after_age_eighteen)
-                    VALUES (%s, %s, %s) RETURNING id, created_at
-                    """, (au_info.user_id, au_info.bank_id, au_info.add_after_age_eighteen))
+                    INSERT INTO authorized_user_info (user_id, bank_id, add_after_age_eighteen, since)
+                    VALUES (%s, %s, %s, %s) RETURNING id, created_at
+                    """, (au_info.user_id, au_info.bank_id, au_info.add_after_age_eighteen, au_info.since))
                 result = cur.fetchone()
                 au_info.id = result[0]
                 au_info.created_at = result[1]
@@ -38,13 +49,7 @@ class AuthorizedUserRepository():
                 if not info_row:
                     return None
                 
-                return AuthorizedUserInfo(
-                    id=info_row[0],
-                    user_id=info_row[1],
-                    bank_id=info_row[2],
-                    add_after_age_eighteen=info_row[3],
-                    created_at=info_row[4]
-                )
+                return _row_to_info(info_row)
 
     def remove_info(self, info_id: int) -> bool:
         """Remove authorized user info by ID. Returns True if removed, False if not found"""
@@ -70,13 +75,7 @@ class AuthorizedUserRepository():
                 info_rows = cur.fetchall()
                 
                 return [
-                    AuthorizedUserInfo(
-                        id=row[0],
-                        user_id=row[1],
-                        bank_id=row[2],
-                        add_after_age_eighteen=row[3],
-                        created_at=row[4]
-                    ) for row in info_rows
+                    _row_to_info(row) for row in info_rows
                 ]
 
     def get_all_info_by_bank(self, bank_id: int) -> List[AuthorizedUserInfo]:
@@ -90,13 +89,7 @@ class AuthorizedUserRepository():
                 info_rows = cur.fetchall()
                 
                 return [
-                    AuthorizedUserInfo(
-                        id=row[0],
-                        user_id=row[1],
-                        bank_id=row[2],
-                        add_after_age_eighteen=row[3],
-                        created_at=row[4]
-                    ) for row in info_rows
+                    _row_to_info(row) for row in info_rows
                 ]
 
     def get_info_by_user_and_bank(self, user_id: int, bank_id: int) -> Optional[AuthorizedUserInfo]:
@@ -112,13 +105,7 @@ class AuthorizedUserRepository():
                 if not info_row:
                     return None
                 
-                return AuthorizedUserInfo(
-                    id=info_row[0],
-                    user_id=info_row[1],
-                    bank_id=info_row[2],
-                    add_after_age_eighteen=info_row[3],
-                    created_at=info_row[4]
-                )
+                return _row_to_info(info_row)
 
     def update_info(self, au_info: AuthorizedUserInfo) -> Optional[AuthorizedUserInfo]:
         """Update authorized user info"""
@@ -126,13 +113,14 @@ class AuthorizedUserRepository():
             with conn.cursor() as cur:
                 cur.execute("""
                     UPDATE authorized_user_info 
-                    SET user_id = %s, bank_id = %s, add_after_age_eighteen = %s
+                    SET user_id = %s, bank_id = %s, add_after_age_eighteen = %s, since = %s
                     WHERE id = %s
                     RETURNING *
                 """, (
                     au_info.user_id,
                     au_info.bank_id,
                     au_info.add_after_age_eighteen,
+                    au_info.since,
                     au_info.id
                 ))
                 
@@ -144,7 +132,7 @@ class AuthorizedUserRepository():
                 conn.commit()
                 
                 # Update the passed object with any DB changes
-                au_info.created_at = updated_row[4]
+                au_info.created_at = updated_row[5]
                 
                 return au_info
 
@@ -167,13 +155,7 @@ class AuthorizedUserRepository():
                 info_rows = cur.fetchall()
                 
                 return [
-                    AuthorizedUserInfo(
-                        id=row[0],
-                        user_id=row[1],
-                        bank_id=row[2],
-                        add_after_age_eighteen=row[3],
-                        created_at=row[4]
-                    ) for row in info_rows
+                    _row_to_info(row) for row in info_rows
                 ]
 
     def info_exists(self, info_id: int) -> bool:
