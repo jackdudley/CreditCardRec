@@ -1,6 +1,6 @@
 import psycopg
 from typing import Optional, List
-from src.model.user import User, SpendingCategoryUser, AuthorizedUserInfo
+from src.model.user import User, SpendingCategoryUser
 import os
 from dotenv import load_dotenv
 
@@ -35,7 +35,6 @@ class UserRepository:
             with conn.cursor() as cur:
                 cur.execute("""
                 SELECT * FROM users WHERE id=%s """, (user_id,))
-                ...
                 user_row = cur.fetchone()
 
                 if not user_row:
@@ -50,9 +49,8 @@ class UserRepository:
                     created_at= user_row[5]
                 )
 
-                conn.commit()
-
-                return user
+        user.spending_categories = self.get_spending_categories_by_user(user.id)
+        return user
 
         
     def update_user(self, user_data: User) -> User:
@@ -131,40 +129,6 @@ class UserRepository:
                 else:
                     return False
 
-    def add_authorized_user_info(self, au_info: AuthorizedUserInfo) -> AuthorizedUserInfo:
-        """add authorized user info"""
-        with psycopg.connect(self.database_url) as conn:
-            with conn.cursor() as cur:   
-
-                cur.execute("""
-                            INSERT INTO authorized_user_info (user_id, bank_id, add_after_age_eighteen)
-                            VALUES (%s,%s,%s) RETURNING id
-                            """, (au_info.user_id, au_info.bank_id, au_info.add_after_age_eighteen))
-                
-                inserted_row = cur.fetchone()
-
-                au_info.id = inserted_row[0]
-
-                conn.commit()
-
-                return au_info
-                
-        
-    def delete_authorized_user_info(self, au_id: int) -> bool:
-        """delete authorized user info"""
-        with psycopg.connect(self.database_url) as conn:
-            with conn.cursor() as cur:
-                cur.execute("""
-                            DELETE FROM authorized_user_info
-                            WHERE id=%s
-                            """, (au_id,))
-                
-                deleted_info = cur.rowcount
-                conn.commit()
-                if(deleted_info):
-                    return True
-                else:
-                    return False
     def get_spending_categories_by_user(self, user_id) -> List[SpendingCategoryUser]:
         """Get spending category by a given user id"""
         with psycopg.connect(self.database_url) as conn:
