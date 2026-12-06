@@ -2,14 +2,21 @@ import os
 from typing import Optional, List
 import psycopg
 from psycopg.rows import tuple_row
+from dotenv import load_dotenv
 
 from src.model.card import (
     Card,
     CardType,
     RewardStructure,
-    CardSpendingCategory,  # <- use the card-level category model
+    CardSpendingCategory,
 )
-from src.model.enums import SpendingCategoryType as SpendingCategoryEnum  # adjust if your name differs
+from src.model.enums import SpendingCategoryType, CapPeriod
+
+load_dotenv()
+
+# Column order here is the order _row_to_card reads them in.
+CARD_COLUMNS = """id, name, bank_id, card_type, annual_fee, foreign_transaction_fee, reward_structure,
+    sub_max_value, sub_min_spend, sub_months, sub_description, created_at"""
 
 def _enum_to_db(v):
     return None if v is None else getattr(v, "value", str(v))
@@ -33,44 +40,18 @@ class CardRepository:
         with psycopg.connect(self.database_url) as conn:
             with conn.cursor(row_factory=tuple_row) as cur:
                 cur.execute(
-                    """
+                    f"""
                     INSERT INTO credit_cards
-                        (name, bank_id, card_type, annual_fee, foreign_transaction_fee, reward_structure)
-                    VALUES (%s, %s, %s, %s, %s, %s)
-                    RETURNING id, name, bank_id, card_type, annual_fee, foreign_transaction_fee, reward_structure, created_at
+                        (name, bank_id, card_type, annual_fee, foreign_transaction_fee, reward_structure,
+                         sub_max_value, sub_min_spend, sub_months, sub_description)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    RETURNING {CARD_COLUMNS}
                     """,
-                    (
-                        card.name,
-                        card.bank_id,
-                        _enum_to_db(card.card_type),
-                        card.annual_fee,
-                        card.foreign_transaction_fee,
-                        _enum_to_db(card.reward_structure),
-                    ),
+                    self._card_params(card),
                 )
                 row = cur.fetchone()
                 card_id = row[0]
-
-                for sc in (card.spending_categories or []):
-                    cur.execute(
-                        """
-                        INSERT INTO card_spending_category
-                            (card_id, category, rate, cap, quarterly_rotating)
-                        VALUES (%s, %s, %s, %s, %s)
-                        ON CONFLICT (card_id, category) DO UPDATE
-                          SET rate = EXCLUDED.rate,
-                              cap = EXCLUDED.cap,
-                              quarterly_rotating = EXCLUDED.quarterly_rotating
-                        """,
-                        (
-                            card_id,
-                            _enum_to_db(getattr(sc, "category", None)),
-                            getattr(sc, "rate", None),
-                            getattr(sc, "cap", None),
-                            getattr(sc, "quarterly_rotating", False),
-                        ),
-                    )
-
+                self._insert_categories(cur, card_id, card.spending_categories)
                 conn.commit()
 
                 created = self._row_to_card(row)
@@ -80,14 +61,7 @@ class CardRepository:
     def get_card_by_id(self, card_id: int) -> Optional[Card]:
         with psycopg.connect(self.database_url) as conn:
             with conn.cursor(row_factory=tuple_row) as cur:
-                cur.execute(
-                    """
-                    SELECT id, name, bank_id, card_type, annual_fee, foreign_transaction_fee, reward_structure, created_at
-                    FROM credit_cards
-                    WHERE id = %s
-                    """,
-                    (card_id,),
-                )
+                cur.execute(f"SELECT {CARD_COLUMNS} FROM credit_cards WHERE id = %s", (card_id,))
                 row = cur.fetchone()
                 if not row:
                     return None
@@ -96,11 +70,7 @@ class CardRepository:
                 return card
 
     def get_all_cards(self, limit: Optional[int] = None, offset: int = 0) -> List[Card]:
-        sql = """
-            SELECT id, name, bank_id, card_type, annual_fee, foreign_transaction_fee, reward_structure, created_at
-            FROM credit_cards
-            ORDER BY created_at DESC
-        """
+        sql = f"SELECT {CARD_COLUMNS} FROM credit_cards ORDER BY created_at DESC"
         params: List = []
         if limit is not None:
             sql += " LIMIT %s OFFSET %s"
@@ -121,12 +91,7 @@ class CardRepository:
         with psycopg.connect(self.database_url) as conn:
             with conn.cursor(row_factory=tuple_row) as cur:
                 cur.execute(
-                    """
-                    SELECT id, name, bank_id, card_type, annual_fee, foreign_transaction_fee, reward_structure, created_at
-                    FROM credit_cards
-                    WHERE bank_id = %s
-                    ORDER BY name
-                    """,
+                    f"SELECT {CARD_COLUMNS} FROM credit_cards WHERE bank_id = %s ORDER BY name",
                     (bank_id,),
                 )
                 cards = [self._row_to_card(r) for r in cur.fetchall()]
@@ -140,26 +105,22 @@ class CardRepository:
         with psycopg.connect(self.database_url) as conn:
             with conn.cursor(row_factory=tuple_row) as cur:
                 cur.execute(
-                    """
+                    f"""
                     UPDATE credit_cards
                        SET name = %s,
                            bank_id = %s,
                            card_type = %s,
                            annual_fee = %s,
                            foreign_transaction_fee = %s,
-                           reward_structure = %s
+                           reward_structure = %s,
+                           sub_max_value = %s,
+                           sub_min_spend = %s,
+                           sub_months = %s,
+                           sub_description = %s
                      WHERE id = %s
-                 RETURNING id, name, bank_id, card_type, annual_fee, foreign_transaction_fee, reward_structure, created_at
+                 RETURNING {CARD_COLUMNS}
                     """,
-                    (
-                        card.name,
-                        card.bank_id,
-                        _enum_to_db(card.card_type),
-                        card.annual_fee,
-                        card.foreign_transaction_fee,
-                        _enum_to_db(card.reward_structure),
-                        card.id,
-                    ),
+                    (*self._card_params(card), card.id),
                 )
                 row = cur.fetchone()
                 if not row:
@@ -167,26 +128,7 @@ class CardRepository:
                     return None
 
                 cur.execute("DELETE FROM card_spending_category WHERE card_id = %s", (card.id,))
-                for sc in (card.spending_categories or []):
-                    cur.execute(
-                        """
-                        INSERT INTO card_spending_category
-                            (card_id, category, rate, cap, quarterly_rotating)
-                        VALUES (%s, %s, %s, %s, %s)
-                        ON CONFLICT (card_id, category) DO UPDATE
-                          SET rate = EXCLUDED.rate,
-                              cap = EXCLUDED.cap,
-                              quarterly_rotating = EXCLUDED.quarterly_rotating
-                        """,
-                        (
-                            card.id,
-                            _enum_to_db(getattr(sc, "category", None)),
-                            getattr(sc, "rate", None),
-                            getattr(sc, "cap", None),
-                            getattr(sc, "quarterly_rotating", False),
-                        ),
-                    )
-
+                self._insert_categories(cur, card.id, card.spending_categories)
                 conn.commit()
 
                 updated = self._row_to_card(row)
@@ -202,29 +144,54 @@ class CardRepository:
                 conn.commit()
                 return deleted
 
+    def _card_params(self, card: Card) -> tuple:
+        return (
+            card.name,
+            card.bank_id,
+            _enum_to_db(card.card_type),
+            card.annual_fee,
+            card.foreign_transaction_fee,
+            _enum_to_db(card.reward_structure),
+            card.sub_max_value,
+            card.sub_min_spend,
+            card.sub_months,
+            card.sub_description,
+        )
+
+    def _insert_categories(self, cur, card_id: int, categories: List[CardSpendingCategory]) -> None:
+        for sc in categories or []:
+            cur.execute(
+                """
+                INSERT INTO card_spending_category (card_id, category, rate, cap, cap_period)
+                VALUES (%s, %s, %s, %s, %s)
+                ON CONFLICT (card_id, category) DO UPDATE
+                  SET rate = EXCLUDED.rate,
+                      cap = EXCLUDED.cap,
+                      cap_period = EXCLUDED.cap_period
+                """,
+                (card_id, _enum_to_db(sc.category), sc.rate, sc.cap, _enum_to_db(sc.cap_period)),
+            )
+
     def _get_card_categories_by_conn(self, cur, card_id: int) -> List[CardSpendingCategory]:
         cur.execute(
             """
-            SELECT id, category, rate, cap, quarterly_rotating
+            SELECT id, category, rate, cap, cap_period
             FROM card_spending_category
             WHERE card_id = %s
             ORDER BY category
             """,
             (card_id,),
         )
-        rows = cur.fetchall()
-        out: List[CardSpendingCategory] = []
-        for r in rows:
-            out.append(
-                CardSpendingCategory(
-                    id=r[0],
-                    category=_enum_from_db(SpendingCategoryEnum, r[1]),
-                    rate=r[2],
-                    cap=r[3],
-                    quarterly_rotating=r[4],
-                )
+        return [
+            CardSpendingCategory(
+                id=r[0],
+                category=_enum_from_db(SpendingCategoryType, r[1]),
+                rate=r[2],
+                cap=r[3],
+                cap_period=_enum_from_db(CapPeriod, r[4]) if r[4] else None,
             )
-        return out
+            for r in cur.fetchall()
+        ]
 
     def _row_to_card(self, r) -> Card:
         return Card(
@@ -235,7 +202,10 @@ class CardRepository:
             annual_fee=r[4],
             foreign_transaction_fee=r[5],
             reward_structure=_enum_from_db(RewardStructure, r[6]),
-            created_at=r[7],
+            sub_max_value=r[7],
+            sub_min_spend=r[8],
+            sub_months=r[9],
+            sub_description=r[10],
+            created_at=r[11],
             spending_categories=[],
         )
-    

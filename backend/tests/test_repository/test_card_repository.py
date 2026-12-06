@@ -2,7 +2,7 @@ import pytest, psycopg, os
 from unittest.mock import Mock, patch
 from datetime import datetime
 from dotenv import load_dotenv
-from src.model.enums import CardType, RewardStructure, SpendingCategoryType
+from src.model.enums import CardType, RewardStructure, SpendingCategoryType, CapPeriod
 from src.repository.card_repository import CardRepository
 from src.repository.bank_repository import BankRepository
 from src.model.card import Bank, Card, CardSpendingCategory
@@ -32,9 +32,14 @@ class TestCardRepository():
         annual_fee=95,
         foreign_transaction_fee=0.0,
         reward_structure=RewardStructure.POINTS,
+        sub_max_value=60000,
+        sub_min_spend=4000,
+        sub_months=3,
+        sub_description='60,000 points after $4,000 spend in 3 months',
         spending_categories=[
             CardSpendingCategory(category=SpendingCategoryType.DINING, rate=3.0),
-            CardSpendingCategory(category=SpendingCategoryType.GENERAL, rate=1.0, cap=500),
+            CardSpendingCategory(category=SpendingCategoryType.ROTATING, rate=5.0, cap=1500, cap_period=CapPeriod.QUARTERLY),
+            CardSpendingCategory(category=SpendingCategoryType.PORTAL_HOTELS_CAR_RENTALS, rate=10.0),
         ],
     )
     
@@ -80,8 +85,17 @@ class TestCardRepository():
         assert card.created_at is not None
         assert isinstance(card.created_at, datetime)
         
-        assert card.spending_categories == model_card.spending_categories
-        assert card.spending_categories[1].cap == 500
+        assert card.sub_max_value == 60000
+        assert card.sub_min_spend == 4000
+        assert card.sub_months == 3
+        assert card.sub_description == model_card.sub_description
+
+        by_cat = {c.category: c for c in card.spending_categories}
+        assert set(by_cat) == {c.category for c in model_card.spending_categories}
+        assert by_cat[SpendingCategoryType.ROTATING].rate == 5.0
+        assert by_cat[SpendingCategoryType.ROTATING].cap == 1500
+        assert by_cat[SpendingCategoryType.ROTATING].cap_period == CapPeriod.QUARTERLY
+        assert by_cat[SpendingCategoryType.PORTAL_HOTELS_CAR_RENTALS].rate == 10.0
 
     def test_get_card_by_id_success(self, card_repo, clean_db, db_with_bank, model_card):
         """Test successfully retrieving a card by ID"""
