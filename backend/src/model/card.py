@@ -1,6 +1,6 @@
 from .enums import RewardStructure, SpendingCategoryType, CardType, CapPeriod
 from typing import Optional
-from datetime import datetime
+from datetime import date, datetime
 from pydantic import BaseModel
 from typing import List
 
@@ -35,5 +35,6 @@ class Card(BaseModel):
     sub_min_spend: Optional[int] = None
     sub_months: Optional[int] = None
     sub_description: Optional[str] = None
+    last_verified: Optional[date] = None
     spending_categories: List[CardSpendingCategory] = []
     created_at: Optional[datetime] = None

@@ -22,7 +22,8 @@ CREATE TEMP TABLE cards (
     sub_max_value INTEGER,
     sub_min_spend INTEGER,
     sub_months INTEGER,
-    sub_description TEXT
+    sub_description TEXT,
+    last_verified DATE NOT NULL   -- YYYY-MM-DD
 );
 \copy cards FROM '/seeds/cards.csv' WITH (FORMAT csv, HEADER MATCH)
 
@@ -37,9 +38,9 @@ BEGIN
 END $$;
 
 INSERT INTO credit_cards (name, bank_id, card_type, annual_fee, foreign_transaction_fee, reward_structure,
-                          sub_max_value, sub_min_spend, sub_months, sub_description)
+                          sub_max_value, sub_min_spend, sub_months, sub_description, last_verified)
 SELECT c.name, b.id, c.card_type, COALESCE(c.annual_fee, 0), COALESCE(c.foreign_transaction_fee, 0), c.reward_structure,
-       c.sub_max_value, c.sub_min_spend, c.sub_months, c.sub_description
+       c.sub_max_value, c.sub_min_spend, c.sub_months, c.sub_description, c.last_verified
 FROM cards c JOIN banks b ON b.name = c.bank;
 
 -- card_categories.csv -------------------------------------------------------

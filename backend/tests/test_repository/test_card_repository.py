@@ -1,6 +1,6 @@
 import pytest, psycopg, os
 from unittest.mock import Mock, patch
-from datetime import datetime
+from datetime import date, datetime
 from dotenv import load_dotenv
 from src.model.enums import CardType, RewardStructure, SpendingCategoryType, CapPeriod
 from src.repository.card_repository import CardRepository
@@ -36,6 +36,7 @@ class TestCardRepository():
         sub_min_spend=4000,
         sub_months=3,
         sub_description='60,000 points after $4,000 spend in 3 months',
+        last_verified=date(2026, 12, 6),
         spending_categories=[
             CardSpendingCategory(category=SpendingCategoryType.DINING, rate=3.0),
             CardSpendingCategory(category=SpendingCategoryType.ROTATING, rate=5.0, cap=1500, cap_period=CapPeriod.QUARTERLY),
@@ -89,6 +90,7 @@ class TestCardRepository():
         assert card.sub_min_spend == 4000
         assert card.sub_months == 3
         assert card.sub_description == model_card.sub_description
+        assert card.last_verified == date(2026, 12, 6)
 
         by_cat = {c.category: c for c in card.spending_categories}
         assert set(by_cat) == {c.category for c in model_card.spending_categories}
