@@ -1,4 +1,4 @@
-from .enums import RewardStructure, SpendingCategoryType, CardType
+from .enums import RewardStructure, SpendingCategoryType, CardType, CapPeriod
 from typing import Optional
 from datetime import datetime
 from pydantic import BaseModel
@@ -9,7 +9,7 @@ class CardSpendingCategory(BaseModel):
     category: SpendingCategoryType
     rate: float
     cap: Optional[float] = None
-    quarterly_rotating: bool = False
+    cap_period: Optional[CapPeriod] = None
     def __eq__(self, other):
         if isinstance(other, CardSpendingCategory):
             return self.category == other.category and self.rate == other.rate
@@ -31,5 +31,9 @@ class Card(BaseModel):
     annual_fee: int = 0
     foreign_transaction_fee: Optional[float] = 0
     reward_structure: RewardStructure
+    sub_max_value: Optional[int] = None
+    sub_min_spend: Optional[int] = None
+    sub_months: Optional[int] = None
+    sub_description: Optional[str] = None
     spending_categories: List[CardSpendingCategory] = []
     created_at: Optional[datetime] = None
