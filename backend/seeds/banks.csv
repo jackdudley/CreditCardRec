@@ -1,9 +1,9 @@
 name,relationship_bank,transfer_points_value_cents,reports_under_eighteen
 Chase,1,2.1,0
-American Express,,2,0
-Bank of America,,1,0
-Citibank,,1.95,1
-Capital One,,1.85,1
-Wells Fargo,,1.8,0
-U.S. Bank,,1.6,1
-Barclays,,N/A,1
+American Express,0,2,0
+Bank of America,0,1,0
+Citibank,0,1.95,1
+Capital One,0,1.85,1
+Wells Fargo,0,1.8,0
+U.S. Bank,0,1.6,1
+Barclays,0,,1
