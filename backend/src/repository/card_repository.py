@@ -16,7 +16,7 @@ load_dotenv()
 
 # Column order here is the order _row_to_card reads them in.
 CARD_COLUMNS = """id, name, bank_id, card_type, annual_fee, foreign_transaction_fee, reward_structure,
-    sub_max_value, sub_min_spend, sub_months, sub_description, created_at"""
+    sub_max_value, sub_min_spend, sub_months, sub_description, last_verified, created_at"""
 
 def _enum_to_db(v):
     return None if v is None else getattr(v, "value", str(v))
@@ -43,8 +43,8 @@ class CardRepository:
                     f"""
                     INSERT INTO credit_cards
                         (name, bank_id, card_type, annual_fee, foreign_transaction_fee, reward_structure,
-                         sub_max_value, sub_min_spend, sub_months, sub_description)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                         sub_max_value, sub_min_spend, sub_months, sub_description, last_verified)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                     RETURNING {CARD_COLUMNS}
                     """,
                     self._card_params(card),
@@ -116,7 +116,8 @@ class CardRepository:
                            sub_max_value = %s,
                            sub_min_spend = %s,
                            sub_months = %s,
-                           sub_description = %s
+                           sub_description = %s,
+                           last_verified = %s
                      WHERE id = %s
                  RETURNING {CARD_COLUMNS}
                     """,
@@ -156,6 +157,7 @@ class CardRepository:
             card.sub_min_spend,
             card.sub_months,
             card.sub_description,
+            card.last_verified,
         )
 
     def _insert_categories(self, cur, card_id: int, categories: List[CardSpendingCategory]) -> None:
@@ -206,6 +208,7 @@ class CardRepository:
             sub_min_spend=r[8],
             sub_months=r[9],
             sub_description=r[10],
-            created_at=r[11],
+            last_verified=r[11],
+            created_at=r[12],
             spending_categories=[],
         )
