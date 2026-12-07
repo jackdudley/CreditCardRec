@@ -43,6 +43,24 @@ class SpendingCategoryType(str, Enum):
     CHOICE_CATEGORY = "choice_category"
     COBRAND_MERCHANT = "cobrand_merchant"
 
+# Categories a person can name as where they spend most. The rest of SpendingCategoryType
+# describes how a card earns (rotating, portal_*, cobrand_merchant...) or is business-only.
+USER_SPENDING_CATEGORIES = frozenset({
+    SpendingCategoryType.GAS, SpendingCategoryType.GROCERIES, SpendingCategoryType.DINING,
+    SpendingCategoryType.ONLINE_RETAIL, SpendingCategoryType.TRAVEL, SpendingCategoryType.GENERAL,
+    SpendingCategoryType.RIDESHARE, SpendingCategoryType.PUBLIC_TRANSIT, SpendingCategoryType.ENTERTAINMENT,
+    SpendingCategoryType.DRUGSTORES, SpendingCategoryType.STREAMING, SpendingCategoryType.WHOLESALE_CLUBS,
+    SpendingCategoryType.HOME_IMPROVEMENT, SpendingCategoryType.UTILITIES, SpendingCategoryType.PHONE,
+    SpendingCategoryType.INTERNET_CABLE, SpendingCategoryType.FITNESS, SpendingCategoryType.RENT,
+    SpendingCategoryType.EV_CHARGING, SpendingCategoryType.AIRFARE, SpendingCategoryType.HOTELS,
+    SpendingCategoryType.CAR_RENTALS,
+})
+
+class OptimizationGoal(str, Enum):
+    """What the user wants their cards to earn. Added in migrations/006_user_onboarding.sql"""
+    TRAVEL = "travel"
+    CASHBACK = "cashback"
+
 class CapPeriod(str, Enum):
     MONTHLY = "monthly"
     QUARTERLY = "quarterly"

@@ -37,7 +37,13 @@ After editing, load them into the running DB (no rebuild needed):
 ./db/reseed.sh
 ```
 
-It replaces all banks/cards/categories with what's in the CSVs, in one transaction: if any row is bad, nothing changes and the error names the file and line.
+It makes the DB match the CSVs in one transaction: if any row is bad, nothing changes and the error names the file and line.
+
+Banks and cards are matched by **name** and updated in place, so their ids don't change and users' onboarding answers (current cards, bank relationships, authorized-user history) survive a reseed. What that means when you edit the CSVs:
+- Changing a card's fees, rewards, etc. is safe.
+- Removing a card deletes it, and it disappears from users' current cards; authorized-user entries keep the bank but lose the card.
+- **Renaming** a card counts as removing it and adding a new one, so users who held it lose it.
+- Removing a bank fails if any user lists it in their authorized-user history; keep it in `banks.csv`.
 
 Conventions:
 - **rate** is reward units per $1: `5` = 5% cash back or 5x points. Max `99.99`.
@@ -64,3 +70,19 @@ Example Student Card,general,1,,
 ```
 
 Inspect the data with `docker compose exec db psql -U postgres -d creditcardrec`.
+
+## Initial user form
+
+`OnboardingForm` (`src/model/user.py`) holds the answers to the onboarding questions. Save it with `UserService.submit_onboarding(user_id, form)`, which writes everything in one transaction and replaces any earlier answers.
+
+| Question | Field | Stored in |
+|---|---|---|
+| Spending category (most) | `top_spending_category` | `users.top_spending_category` |
+| Prior relationship with bank | `prior_bank_ids` | `user_bank_relationships` |
+| Current cards | `current_cards` (`card_id`, optional `opened_on`) | `user_cards` |
+| Income | `annual_income` | `users.annual_income` |
+| Optimizing for | `optimizing_for`: `travel` or `cashback` | `users.optimizing_for` |
+| Authorized user history | `authorized_user` (`bank_id`, optional `card_id`, `since`, `add_after_age_eighteen`) | `authorized_user_info` |
+
+`users.onboarded_at` is set when the form is submitted. An empty `authorized_user` list means they were never an authorized user.
+
