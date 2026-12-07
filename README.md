@@ -37,9 +37,13 @@ After editing, load them into the running DB (no rebuild needed):
 ./db/reseed.sh
 ```
 
-It replaces all banks/cards/categories with what's in the CSVs, in one transaction: if any row is bad, nothing changes and the error names the file and line.
+It makes the DB match the CSVs in one transaction: if any row is bad, nothing changes and the error names the file and line.
 
-**Warning:** because bank and card ids are regenerated, reseeding also deletes every user's current cards, bank relationships and authorized-user entries. Don't run it against a database with real users.
+Banks and cards are matched by **name** and updated in place, so their ids don't change and users' onboarding answers (current cards, bank relationships, authorized-user history) survive a reseed. What that means when you edit the CSVs:
+- Changing a card's fees, rewards, etc. is safe.
+- Removing a card deletes it, and it disappears from users' current cards; authorized-user entries keep the bank but lose the card.
+- **Renaming** a card counts as removing it and adding a new one, so users who held it lose it.
+- Removing a bank fails if any user lists it in their authorized-user history; keep it in `banks.csv`.
 
 Conventions:
 - **rate** is reward units per $1: `5` = 5% cash back or 5x points. Max `99.99`.
