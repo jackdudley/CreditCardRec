@@ -39,6 +39,8 @@ After editing, load them into the running DB (no rebuild needed):
 
 It replaces all banks/cards/categories with what's in the CSVs, in one transaction: if any row is bad, nothing changes and the error names the file and line.
 
+**Warning:** because bank and card ids are regenerated, reseeding also deletes every user's current cards, bank relationships and authorized-user entries. Don't run it against a database with real users.
+
 Conventions:
 - **rate** is reward units per $1: `5` = 5% cash back or 5x points. Max `99.99`.
 - **cap** is in dollars and needs a **cap_period** (`monthly`, `quarterly`, `annual`). Leave both empty for no cap.
@@ -64,3 +66,19 @@ Example Student Card,general,1,,
 ```
 
 Inspect the data with `docker compose exec db psql -U postgres -d creditcardrec`.
+
+## Initial user form
+
+`OnboardingForm` (`src/model/user.py`) holds the answers to the onboarding questions. Save it with `UserService.submit_onboarding(user_id, form)`, which writes everything in one transaction and replaces any earlier answers.
+
+| Question | Field | Stored in |
+|---|---|---|
+| Spending category (most) | `top_spending_category` | `users.top_spending_category` |
+| Prior relationship with bank | `prior_bank_ids` | `user_bank_relationships` |
+| Current cards | `current_cards` (`card_id`, optional `opened_on`) | `user_cards` |
+| Income | `annual_income` | `users.annual_income` |
+| Optimizing for | `optimizing_for`: `travel` or `cashback` | `users.optimizing_for` |
+| Authorized user history | `authorized_user` (`bank_id`, optional `card_id`, `since`, `add_after_age_eighteen`) | `authorized_user_info` |
+
+`users.onboarded_at` is set when the form is submitted. An empty `authorized_user` list means they were never an authorized user.
+

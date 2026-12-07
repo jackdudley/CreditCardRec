@@ -1,5 +1,6 @@
 -- Loads seeds/banks.csv, cards.csv, card_categories.csv into the app DB.
--- Replaces all existing banks/cards/categories (and, via CASCADE, authorized_user_info rows).
+-- Replaces all existing banks/cards/categories. Via CASCADE this also wipes every user's
+-- onboarding links to them: authorized_user_info, user_cards, user_bank_relationships.
 -- Run with db/reseed.sh; it uses one transaction, so a bad row leaves the old data intact.
 -- Staging tables use the real types, so bad values fail with the CSV line number,
 -- and HEADER MATCH fails if a CSV's header row doesn't match these column names.

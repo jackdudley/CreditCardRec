@@ -1,6 +1,7 @@
 import psycopg
 from typing import Optional, List
-from src.model.user import User, SpendingCategoryUser
+from src.model.user import User, SpendingCategoryUser, UserBankRelationship, UserCard
+from src.repository.authorized_user_repository import AuthorizedUserRepository
 import os
 from dotenv import load_dotenv
 
@@ -17,9 +18,11 @@ class UserRepository:
                 with conn.cursor() as cur:
                     cur.execute(
                         """
-                        INSERT INTO users (name, email, credit_score, annual_income)
-                        VALUES (%s, %s, %s, %s) RETURNING id, created_at
-                        """, (user.name, user.email, user.credit_score, user.annual_income)
+                        INSERT INTO users (name, email, credit_score, annual_income,
+                                           top_spending_category, optimizing_for, onboarded_at)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id, created_at
+                        """, (user.name, user.email, user.credit_score, user.annual_income,
+                              user.top_spending_category, user.optimizing_for, user.onboarded_at)
                     )
                     
                     result = cur.fetchone()
@@ -34,7 +37,9 @@ class UserRepository:
         with psycopg.connect(self.database_url) as conn:
             with conn.cursor() as cur:
                 cur.execute("""
-                SELECT * FROM users WHERE id=%s """, (user_id,))
+                SELECT id, name, email, credit_score, annual_income,
+                       top_spending_category, optimizing_for, onboarded_at, created_at
+                FROM users WHERE id=%s """, (user_id,))
                 user_row = cur.fetchone()
 
                 if not user_row:
@@ -46,10 +51,16 @@ class UserRepository:
                     email = user_row[2],
                     credit_score= user_row[3],
                     annual_income= user_row[4],
-                    created_at= user_row[5]
+                    top_spending_category= user_row[5],
+                    optimizing_for= user_row[6],
+                    onboarded_at= user_row[7],
+                    created_at= user_row[8]
                 )
 
         user.spending_categories = self.get_spending_categories_by_user(user.id)
+        user.bank_relationships = self.get_bank_relationships_by_user(user.id)
+        user.current_cards = self.get_cards_by_user(user.id)
+        user.authorized_user_info = AuthorizedUserRepository(self.database_url).get_all_info_by_user(user.id)
         return user
 
         
@@ -58,9 +69,11 @@ class UserRepository:
         with psycopg.connect(self.database_url) as conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    """UPDATE users SET name=%s, email=%s, credit_score=%s, annual_income=%s
-                    WHERE id=%s""", (user_data.name, user_data.email, user_data.credit_score, 
-                    user_data.annual_income, user_data.id))
+                    """UPDATE users SET name=%s, email=%s, credit_score=%s, annual_income=%s,
+                    top_spending_category=%s, optimizing_for=%s
+                    WHERE id=%s""", (user_data.name, user_data.email, user_data.credit_score,
+                    user_data.annual_income, user_data.top_spending_category,
+                    user_data.optimizing_for, user_data.id))
         
                 updated_row = cur.rowcount
 
@@ -150,4 +163,25 @@ class UserRepository:
                     return return_list
                 else:
                     return []
-            
+
+    def get_bank_relationships_by_user(self, user_id: int) -> List[UserBankRelationship]:
+        """Banks the user already has a relationship with"""
+        with psycopg.connect(self.database_url) as conn:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    SELECT id, user_id, bank_id, created_at FROM user_bank_relationships
+                    WHERE user_id=%s ORDER BY id
+                    """, (user_id,))
+                return [UserBankRelationship(id=r[0], user_id=r[1], bank_id=r[2], created_at=r[3])
+                        for r in cur.fetchall()]
+
+    def get_cards_by_user(self, user_id: int) -> List[UserCard]:
+        """Cards the user currently holds"""
+        with psycopg.connect(self.database_url) as conn:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    SELECT id, user_id, card_id, opened_on, created_at FROM user_cards
+                    WHERE user_id=%s ORDER BY id
+                    """, (user_id,))
+                return [UserCard(id=r[0], user_id=r[1], card_id=r[2], opened_on=r[3], created_at=r[4])
+                        for r in cur.fetchall()]
