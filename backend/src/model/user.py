@@ -1,5 +1,5 @@
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
-from .enums import SpendingCategoryType, CreditScoreRating, OptimizationGoal, USER_SPENDING_CATEGORIES
+from .enums import SpendingCategoryType, OptimizationGoal, USER_SPENDING_CATEGORIES
 from datetime import date, datetime
 from typing import List, Optional
 
@@ -44,7 +44,7 @@ class User(BaseModel):
     id: Optional[int] = None
     name: str
     email: EmailStr
-    credit_score: CreditScoreRating
+    credit_score: Optional[int] = Field(None, ge=300, le=850)   # None = no score yet
     spending_categories: List[SpendingCategoryUser] = []
     annual_income: int
     # onboarding answers (migrations/006_user_onboarding.sql)

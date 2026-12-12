@@ -1,3 +1,4 @@
+import pytest
 from src.model.user import User, SpendingCategoryUser
 from src.model.card import Bank
 from src.model.enums import SpendingCategoryType
@@ -10,7 +11,7 @@ class TestUserRepository():
             name="Test User",
             email="test@example.com",
             annual_income=50000,
-            credit_score="good",
+            credit_score=700,
         )
         
         created_user = user_repo.create_user(user)
@@ -33,6 +34,11 @@ class TestUserRepository():
         #Assert
 
         assert user.id == user_test.id
+
+    @pytest.mark.parametrize("score", [700, None])
+    def test_credit_score_round_trip(self, user_repo, score):
+        user = user_repo.create_user(User(name="S", email="s@example.com", annual_income=0, credit_score=score))
+        assert user_repo.get_user_by_id(user.id).credit_score == score
 
     def test_get_user_by_id_not_found(self, user_repo, sample_user):
 
@@ -61,7 +67,7 @@ class TestUserRepository():
         name="Updated User",
         email="updated@example.com",
         annual_income=100000,
-        credit_score="excellent"
+        credit_score=780
         )
 
         #Act
@@ -83,7 +89,7 @@ class TestUserRepository():
         name="Updated User",
         email="updated@example.com",
         annual_income=100000,
-        credit_score="excellent"
+        credit_score=780
         )
 
         #Act
@@ -201,7 +207,7 @@ class TestUserRepository():
     #     name="Updated User",
     #     email="updated@example.com",
     #     annual_income=100000,
-    #     credit_score="excellent"
+    #     credit_score=780
     #     ))
 
     #     auth = AuthorizedUserInfo (

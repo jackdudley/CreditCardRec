@@ -45,7 +45,7 @@ class TestAuthorizedUserRepository():
         user = User(
             name="Test User",
             email="test@example.com",
-            credit_score='good',
+            credit_score=700,
             annual_income=30000
         )
         created_user = user_repo.create_user(user)
@@ -494,7 +494,7 @@ class TestAuthorizedUserRepository():
         user_repo = UserRepository(os.getenv("TEST_DB_URL"))
         bank_repo = BankRepository(os.getenv("TEST_DB_URL"))
         
-        user2 = User(name="User 2", email="user2@example.com", credit_score='none', annual_income=40000)
+        user2 = User(name="User 2", email="user2@example.com", credit_score=None, annual_income=40000)
         bank2 = Bank(name="Bank 2", relationship_bank=False, reports_under_eighteen=True)
         
         created_user2 = user_repo.create_user(user2)
