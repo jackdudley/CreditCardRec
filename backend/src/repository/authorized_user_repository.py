@@ -6,15 +6,17 @@ from src.model.user import AuthorizedUserInfo
 
 load_dotenv()
 
+# SELECT * order: migrations/003 columns, then card_id from migrations/006
 def _row_to_info(row) -> AuthorizedUserInfo:
-    """Map a SELECT * / RETURNING * row (column order from migrations/003)"""
+    """Map a SELECT * / RETURNING * row"""
     return AuthorizedUserInfo(
         id=row[0],
         user_id=row[1],
         bank_id=row[2],
         add_after_age_eighteen=row[3],
         since=row[4],
-        created_at=row[5]
+        created_at=row[5],
+        card_id=row[6]
     )
 
 class AuthorizedUserRepository():
@@ -27,9 +29,9 @@ class AuthorizedUserRepository():
         with psycopg.connect(self.database_url) as conn:
             with conn.cursor() as cur:
                 cur.execute("""
-                    INSERT INTO authorized_user_info (user_id, bank_id, add_after_age_eighteen, since)
-                    VALUES (%s, %s, %s, %s) RETURNING id, created_at
-                    """, (au_info.user_id, au_info.bank_id, au_info.add_after_age_eighteen, au_info.since))
+                    INSERT INTO authorized_user_info (user_id, bank_id, card_id, add_after_age_eighteen, since)
+                    VALUES (%s, %s, %s, %s, %s) RETURNING id, created_at
+                    """, (au_info.user_id, au_info.bank_id, au_info.card_id, au_info.add_after_age_eighteen, au_info.since))
                 result = cur.fetchone()
                 au_info.id = result[0]
                 au_info.created_at = result[1]
@@ -113,12 +115,13 @@ class AuthorizedUserRepository():
             with conn.cursor() as cur:
                 cur.execute("""
                     UPDATE authorized_user_info 
-                    SET user_id = %s, bank_id = %s, add_after_age_eighteen = %s, since = %s
+                    SET user_id = %s, bank_id = %s, card_id = %s, add_after_age_eighteen = %s, since = %s
                     WHERE id = %s
                     RETURNING *
                 """, (
                     au_info.user_id,
                     au_info.bank_id,
+                    au_info.card_id,
                     au_info.add_after_age_eighteen,
                     au_info.since,
                     au_info.id
