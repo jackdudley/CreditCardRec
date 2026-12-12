@@ -77,7 +77,7 @@ Inspect the data with `docker compose exec db psql -U postgres -d creditcardrec`
 
 | Question | Field | Stored in |
 |---|---|---|
-| Spending category (most) | `top_spending_category` | `users.top_spending_category` |
+| Spending, rough monthly dollars per category | `monthly_spend` (`{category: dollars}`; 0 or missing = no row) | `user_spending_category.user_spend` (monthly dollars) |
 | Prior relationship with bank | `prior_bank_ids` | `user_bank_relationships` |
 | Current cards | `current_cards` (`card_id`, optional `opened_on`) | `user_cards` |
 | Income | `annual_income` | `users.annual_income` |

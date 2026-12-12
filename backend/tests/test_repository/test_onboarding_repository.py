@@ -27,7 +27,7 @@ def setup(user_repo, sample_user):
 
 def _form(chase, citi, freedom, double, **overrides):
     data = dict(
-        top_spending_category="groceries",
+        monthly_spend={"groceries": 300, "dining": 0, "gas": 50},
         prior_bank_ids=[chase.id],
         current_cards=[{"card_id": freedom.id, "opened_on": date(2024, 3, 1)}],
         annual_income=65000,
@@ -42,7 +42,8 @@ class TestOnboardingRepository():
         user, chase, citi, freedom, double = setup
         result = UserService(DB).submit_onboarding(user.id, _form(chase, citi, freedom, double))
 
-        assert result.top_spending_category == SpendingCategoryType.GROCERIES
+        assert sorted((s.category, s.user_spend) for s in result.spending_categories) == [
+            (SpendingCategoryType.GAS, 50), (SpendingCategoryType.GROCERIES, 300)]   # 0 = no row
         assert result.optimizing_for == OptimizationGoal.CASHBACK
         assert result.annual_income == 65000
         assert isinstance(result.onboarded_at, datetime)
@@ -57,12 +58,18 @@ class TestOnboardingRepository():
         service.submit_onboarding(user.id, _form(chase, citi, freedom, double))
         result = service.submit_onboarding(user.id, _form(
             chase, citi, freedom, double, optimizing_for="travel", prior_bank_ids=[citi.id],
-            current_cards=[{"card_id": double.id}], authorized_user=[]))
+            current_cards=[{"card_id": double.id}], authorized_user=[], monthly_spend={"dining": 80}))
 
         assert result.optimizing_for == OptimizationGoal.TRAVEL
         assert [r.bank_id for r in result.bank_relationships] == [citi.id]
         assert [c.card_id for c in result.current_cards] == [double.id]
         assert result.authorized_user_info == []
+        assert [(s.category, s.user_spend) for s in result.spending_categories] == [(SpendingCategoryType.DINING, 80)]
+
+    def test_empty_monthly_spend(self, setup):
+        user, chase, citi, freedom, double = setup
+        result = UserService(DB).submit_onboarding(user.id, _form(chase, citi, freedom, double, monthly_spend={}))
+        assert result.spending_categories == []
 
     def test_au_without_card(self, setup):
         user, chase, citi, freedom, double = setup
@@ -103,4 +110,4 @@ class TestOnboardingRepository():
     def test_new_user_has_no_answers(self, setup, user_repo):
         user = setup[0]
         saved = user_repo.get_user_by_id(user.id)
-        assert saved.top_spending_category is None and saved.optimizing_for is None and saved.onboarded_at is None
+        assert saved.spending_categories == [] and saved.optimizing_for is None and saved.onboarded_at is None

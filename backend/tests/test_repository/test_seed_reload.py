@@ -53,7 +53,7 @@ def onboarded_user(seed_dir, user_repo, sample_user, clean_db):
     clean_db.commit()   # end the read transaction so later reloads aren't blocked by its locks
     user = user_repo.create_user(sample_user)
     UserService(DB).submit_onboarding(user.id, OnboardingForm(
-        top_spending_category="dining", annual_income=50000, optimizing_for="travel",
+        monthly_spend={"dining": 100}, annual_income=50000, optimizing_for="travel",
         prior_bank_ids=[chase], current_cards=[{"card_id": sapphire}],
         authorized_user=[{"bank_id": citi, "card_id": double, "since": date(2017, 1, 1)}]))
     return user.id, chase, citi, sapphire, double

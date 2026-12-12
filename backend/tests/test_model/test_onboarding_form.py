@@ -5,14 +5,14 @@ from src.model.user import OnboardingForm
 from src.model.enums import SpendingCategoryType, OptimizationGoal
 
 def _form(**overrides):
-    data = dict(top_spending_category="dining", annual_income=40000, optimizing_for="travel")
+    data = dict(monthly_spend={"dining": 120}, annual_income=40000, optimizing_for="travel")
     data.update(overrides)
     return OnboardingForm(**data)
 
 class TestOnboardingForm():
     def test_minimal_form(self):
         form = _form()
-        assert form.top_spending_category == SpendingCategoryType.DINING
+        assert form.monthly_spend == {SpendingCategoryType.DINING: 120}
         assert form.optimizing_for == OptimizationGoal.TRAVEL
         assert form.prior_bank_ids == [] and form.current_cards == [] and form.authorized_user == []
 
@@ -25,14 +25,22 @@ class TestOnboardingForm():
         assert form.authorized_user[0].since == date(2019, 6, 1)
         assert form.authorized_user[0].add_after_age_eighteen is False
 
+    def test_monthly_spend(self):
+        assert _form(monthly_spend={"groceries": 200, "gas": 0}).monthly_spend == {
+            SpendingCategoryType.GROCERIES: 200, SpendingCategoryType.GAS: 0}
+
+    def test_monthly_spend_optional(self):
+        assert OnboardingForm(annual_income=0, optimizing_for="travel").monthly_spend == {}
+
     def test_cashback_goal(self):
         assert _form(optimizing_for="cashback").optimizing_for == OptimizationGoal.CASHBACK
 
     @pytest.mark.parametrize("field,value", [
         ("optimizing_for", "points"),
-        ("top_spending_category", "not_a_category"),
-        ("top_spending_category", "rotating"),        # how a card earns, not where a person spends
-        ("top_spending_category", "portal_travel"),
+        ("monthly_spend", {"not_a_category": 10}),
+        ("monthly_spend", {"rotating": 10}),          # how a card earns, not where a person spends
+        ("monthly_spend", {"portal_travel": 10}),
+        ("monthly_spend", {"dining": -1}),
         ("annual_income", -1),
         ("prior_bank_ids", [1, 1]),
         ("current_cards", [{"card_id": 2}, {"card_id": 2}]),

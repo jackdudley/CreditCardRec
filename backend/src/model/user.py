@@ -1,7 +1,7 @@
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 from .enums import SpendingCategoryType, OptimizationGoal, USER_SPENDING_CATEGORIES
 from datetime import date, datetime
-from typing import List, Optional
+from typing import Annotated, Dict, List, Optional
 
 class SpendingCategoryUser(BaseModel):
     id: Optional[int] = None
@@ -48,7 +48,6 @@ class User(BaseModel):
     spending_categories: List[SpendingCategoryUser] = []
     annual_income: int
     # onboarding answers (migrations/006_user_onboarding.sql)
-    top_spending_category: Optional[SpendingCategoryType] = None
     optimizing_for: Optional[OptimizationGoal] = None
     onboarded_at: Optional[datetime] = None
     bank_relationships: List[UserBankRelationship] = []
@@ -74,18 +73,20 @@ class AuthorizedUserAnswer(BaseModel):
 
 class OnboardingForm(BaseModel):
     """Answers to the initial user form. Saved with OnboardingRepository.save_onboarding."""
-    top_spending_category: SpendingCategoryType
+    # rough MONTHLY dollars per category; a missing key or 0 = no row
+    monthly_spend: Dict[SpendingCategoryType, Annotated[int, Field(ge=0)]] = {}
     prior_bank_ids: List[int] = []               # banks they already have a relationship with
     current_cards: List[CurrentCardAnswer] = []
     annual_income: int = Field(ge=0)
     optimizing_for: OptimizationGoal
     authorized_user: List[AuthorizedUserAnswer] = []   # empty = never an authorized user
 
-    @field_validator("top_spending_category")
+    @field_validator("monthly_spend")
     @classmethod
     def _user_facing_category(cls, v):
-        if v not in USER_SPENDING_CATEGORIES:
-            raise ValueError(f"'{v.value}' is not a spending category a user can pick")
+        for category in v:
+            if category not in USER_SPENDING_CATEGORIES:
+                raise ValueError(f"'{category.value}' is not a spending category a user can pick")
         return v
 
     @model_validator(mode="after")
