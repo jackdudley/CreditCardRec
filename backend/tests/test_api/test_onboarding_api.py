@@ -87,6 +87,11 @@ def test_empty_spend_ok(client, ids):
     {"credit_score": 299}, {"credit_score": 851},
     {"monthly_spend": {"rotating": 10}}, {"monthly_spend": {"dining": -5}},
     {"email": "not-an-email"},
+    {"email": "a" * 250 + "@example.com"},          # users.email is VARCHAR(255)
+    {"monthly_spend": {"dining": 10**10}},           # user_spend is INTEGER
+    {"annual_income": 10**10},                       # annual_income is INTEGER
+    {"name": "x" * 101},                             # users.name is VARCHAR(100)
+    {"name": ""},
 ])
 def test_invalid_body_422(client, ids, users_with, overrides):
     assert client.post("/onboarding", json=_body(ids, **overrides)).status_code == 422

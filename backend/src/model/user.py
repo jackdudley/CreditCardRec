@@ -59,6 +59,8 @@ class User(BaseModel):
         return self.id == other.id and self.name == other.name
 
 
+PG_INT_MAX = 2_147_483_647   # INTEGER columns; bigger values are a 422, not a DB error
+
 # --- Initial user form -------------------------------------------------------
 
 class CurrentCardAnswer(BaseModel):
@@ -74,10 +76,10 @@ class AuthorizedUserAnswer(BaseModel):
 class OnboardingForm(BaseModel):
     """Answers to the initial user form. Saved with OnboardingRepository.save_onboarding."""
     # rough MONTHLY dollars per category; a missing key or 0 = no row
-    monthly_spend: Dict[SpendingCategoryType, Annotated[int, Field(ge=0)]] = {}
+    monthly_spend: Dict[SpendingCategoryType, Annotated[int, Field(ge=0, le=PG_INT_MAX)]] = {}
     prior_bank_ids: List[int] = []               # banks they already have a relationship with
     current_cards: List[CurrentCardAnswer] = []
-    annual_income: int = Field(ge=0)
+    annual_income: int = Field(ge=0, le=PG_INT_MAX)
     optimizing_for: OptimizationGoal
     authorized_user: List[AuthorizedUserAnswer] = []   # empty = never an authorized user
 
@@ -100,6 +102,6 @@ class OnboardingForm(BaseModel):
 
 class OnboardingRequest(OnboardingForm):
     """Body of POST /onboarding: who the user is, plus their answers."""
-    name: str
+    name: str = Field(min_length=1, max_length=100)   # users.name is VARCHAR(100)
     email: EmailStr
     credit_score: Optional[int] = Field(None, ge=300, le=850)   # None = no score yet

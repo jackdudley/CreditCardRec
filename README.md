@@ -17,8 +17,10 @@ On first start the container applies every file in `migrations/` to both databas
 Those init scripts only run on an empty volume. To apply a **new** migration to an existing DB without losing data, run it against both databases:
 
 ```sh
-for db in creditcardrec creditcardrec_test; do
-  docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d $db -f /migrations/008_monthly_spend.sql
+for f in 007_numeric_credit_score.sql 008_monthly_spend.sql; do   # each migration you haven't applied yet, in order
+  for db in creditcardrec creditcardrec_test; do
+    docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d $db -f /migrations/$f
+  done
 done
 ```
 
