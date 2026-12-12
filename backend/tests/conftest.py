@@ -34,5 +34,5 @@ def sample_user():
         name="Test User",
         email="test@example.com",
         annual_income=50000,
-        credit_score="good"
+        credit_score=700
     )

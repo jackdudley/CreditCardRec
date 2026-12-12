@@ -14,11 +14,29 @@ venv/bin/python -m pytest     # runs against creditcardrec_test
 ```
 
 On first start the container applies every file in `migrations/` to both databases, then loads `seeds/*.sql` into the app database only.
-Those init scripts only run on an empty volume, so after changing a migration or a seed file, rebuild:
+Those init scripts only run on an empty volume. To apply a **new** migration to an existing DB without losing data, run it against both databases:
 
 ```sh
-docker compose down -v && docker compose up -d
+for f in 007_numeric_credit_score.sql 008_monthly_spend.sql; do   # each migration you haven't applied yet, in order
+  for db in creditcardrec creditcardrec_test; do
+    docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d $db -f /migrations/$f
+  done
+done
 ```
+
+`docker compose down -v && docker compose up -d` rebuilds everything from scratch, but it **wipes all local data**, users included.
+
+### Running the API
+
+```sh
+venv/bin/uvicorn src.main:app --reload
+```
+
+Then open http://127.0.0.1:8000/docs to try the endpoints:
+
+- `GET /banks`: all banks (for the bank pickers)
+- `GET /cards`: all cards (for the card pickers)
+- `POST /onboarding`: create a user with their onboarding answers. Returns 201 with the user, 409 if the email is taken, 422 for invalid answers or unknown bank/card ids. Nothing is saved on an error.
 
 ### Seeding card data
 
@@ -73,11 +91,13 @@ Inspect the data with `docker compose exec db psql -U postgres -d creditcardrec`
 
 ## Initial user form
 
-`OnboardingForm` (`src/model/user.py`) holds the answers to the onboarding questions. Save it with `UserService.submit_onboarding(user_id, form)`, which writes everything in one transaction and replaces any earlier answers.
+New users onboard with `POST /onboarding` (`UserService.onboard`). The body is an `OnboardingRequest` (`src/model/user.py`): name, email, and credit score, plus the `OnboardingForm` answers. Emails are stored lowercase. `UserService.submit_onboarding(user_id, form)` re-saves answers for an existing user in one transaction, replacing the earlier ones.
 
 | Question | Field | Stored in |
 |---|---|---|
-| Spending category (most) | `top_spending_category` | `users.top_spending_category` |
+| Name, email | `name`, `email` | `users` |
+| Credit score | `credit_score`: 300–850, or `null` for no score | `users.credit_score` |
+| Spending, rough monthly dollars per category | `monthly_spend` (`{category: dollars}`; 0 or missing = no row) | `user_spending_category.user_spend` (monthly dollars) |
 | Prior relationship with bank | `prior_bank_ids` | `user_bank_relationships` |
 | Current cards | `current_cards` (`card_id`, optional `opened_on`) | `user_cards` |
 | Income | `annual_income` | `users.annual_income` |

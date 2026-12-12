@@ -17,13 +17,18 @@ class OnboardingRepository():
         with psycopg.connect(self.database_url) as conn:
             with conn.cursor() as cur:
                 cur.execute("""
-                    UPDATE users SET top_spending_category=%s, annual_income=%s,
-                                     optimizing_for=%s, onboarded_at=NOW()
+                    UPDATE users SET annual_income=%s, optimizing_for=%s, onboarded_at=NOW()
                     WHERE id=%s
-                    """, (form.top_spending_category, form.annual_income, form.optimizing_for, user_id))
+                    """, (form.annual_income, form.optimizing_for, user_id))
                 if cur.rowcount == 0:
                     conn.rollback()
                     return False
+
+                # user_spend holds MONTHLY dollars; 0 = no row
+                cur.execute("DELETE FROM user_spending_category WHERE user_id=%s", (user_id,))
+                cur.executemany(
+                    "INSERT INTO user_spending_category (user_id, category, user_spend) VALUES (%s, %s, %s)",
+                    [(user_id, category, dollars) for category, dollars in form.monthly_spend.items() if dollars > 0])
 
                 cur.execute("DELETE FROM user_bank_relationships WHERE user_id=%s", (user_id,))
                 cur.executemany(

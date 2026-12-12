@@ -19,10 +19,10 @@ class UserRepository:
                     cur.execute(
                         """
                         INSERT INTO users (name, email, credit_score, annual_income,
-                                           top_spending_category, optimizing_for, onboarded_at)
-                        VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id, created_at
+                                           optimizing_for, onboarded_at)
+                        VALUES (%s, %s, %s, %s, %s, %s) RETURNING id, created_at
                         """, (user.name, user.email, user.credit_score, user.annual_income,
-                              user.top_spending_category, user.optimizing_for, user.onboarded_at)
+                              user.optimizing_for, user.onboarded_at)
                     )
                     
                     result = cur.fetchone()
@@ -38,7 +38,7 @@ class UserRepository:
             with conn.cursor() as cur:
                 cur.execute("""
                 SELECT id, name, email, credit_score, annual_income,
-                       top_spending_category, optimizing_for, onboarded_at, created_at
+                       optimizing_for, onboarded_at, created_at
                 FROM users WHERE id=%s """, (user_id,))
                 user_row = cur.fetchone()
 
@@ -51,10 +51,9 @@ class UserRepository:
                     email = user_row[2],
                     credit_score= user_row[3],
                     annual_income= user_row[4],
-                    top_spending_category= user_row[5],
-                    optimizing_for= user_row[6],
-                    onboarded_at= user_row[7],
-                    created_at= user_row[8]
+                    optimizing_for= user_row[5],
+                    onboarded_at= user_row[6],
+                    created_at= user_row[7]
                 )
 
         user.spending_categories = self.get_spending_categories_by_user(user.id)
@@ -70,10 +69,9 @@ class UserRepository:
             with conn.cursor() as cur:
                 cur.execute(
                     """UPDATE users SET name=%s, email=%s, credit_score=%s, annual_income=%s,
-                    top_spending_category=%s, optimizing_for=%s
+                    optimizing_for=%s
                     WHERE id=%s""", (user_data.name, user_data.email, user_data.credit_score,
-                    user_data.annual_income, user_data.top_spending_category,
-                    user_data.optimizing_for, user_data.id))
+                    user_data.annual_income, user_data.optimizing_for, user_data.id))
         
                 updated_row = cur.rowcount
 
