@@ -97,3 +97,9 @@ class OnboardingForm(BaseModel):
         if len(set(card_ids)) != len(card_ids):
             raise ValueError("current_cards has duplicates")
         return self
+
+class OnboardingRequest(OnboardingForm):
+    """Body of POST /onboarding: who the user is, plus their answers."""
+    name: str
+    email: EmailStr
+    credit_score: Optional[int] = Field(None, ge=300, le=850)   # None = no score yet
