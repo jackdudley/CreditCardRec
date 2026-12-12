@@ -1,6 +1,6 @@
-from pydantic import BaseModel, EmailStr, Field
-from .enums import SpendingCategoryType, CreditScoreRating
-from datetime import datetime
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
+from .enums import SpendingCategoryType, CreditScoreRating, OptimizationGoal, USER_SPENDING_CATEGORIES
+from datetime import date, datetime
 from typing import List, Optional
 
 class SpendingCategoryUser(BaseModel):
@@ -17,12 +17,28 @@ class AuthorizedUserInfo(BaseModel):
     id: Optional[int] = None
     user_id: int
     bank_id: int
+    card_id: Optional[int] = None   # which card, if they know it; must be issued by bank_id
     add_after_age_eighteen: bool
-    since: Optional[datetime] = None
+    since: Optional[datetime] = None  # when they were added as an authorized user
     created_at: Optional[datetime] = None
 
     def __eq__(self, other):
         return self.id == other.id and self.user_id == other.user_id and self.created_at == other.created_at
+
+class UserBankRelationship(BaseModel):
+    """A bank the user already has an account with"""
+    id: Optional[int] = None
+    user_id: int
+    bank_id: int
+    created_at: Optional[datetime] = None
+
+class UserCard(BaseModel):
+    """A card the user currently holds"""
+    id: Optional[int] = None
+    user_id: int
+    card_id: int
+    opened_on: Optional[date] = None
+    created_at: Optional[datetime] = None
 
 class User(BaseModel):
     id: Optional[int] = None
@@ -31,7 +47,52 @@ class User(BaseModel):
     credit_score: CreditScoreRating
     spending_categories: List[SpendingCategoryUser] = []
     annual_income: int
+    # onboarding answers (migrations/006_user_onboarding.sql)
+    top_spending_category: Optional[SpendingCategoryType] = None
+    optimizing_for: Optional[OptimizationGoal] = None
+    onboarded_at: Optional[datetime] = None
+    bank_relationships: List[UserBankRelationship] = []
+    current_cards: List[UserCard] = []
+    authorized_user_info: List[AuthorizedUserInfo] = []
     created_at: Optional[datetime] = None
 
     def __eq__(self, other):
         return self.id == other.id and self.name == other.name
+
+
+# --- Initial user form -------------------------------------------------------
+
+class CurrentCardAnswer(BaseModel):
+    card_id: int
+    opened_on: Optional[date] = None
+
+class AuthorizedUserAnswer(BaseModel):
+    bank_id: int
+    card_id: Optional[int] = None
+    since: date                       # when they were added
+    add_after_age_eighteen: bool = False
+
+class OnboardingForm(BaseModel):
+    """Answers to the initial user form. Saved with OnboardingRepository.save_onboarding."""
+    top_spending_category: SpendingCategoryType
+    prior_bank_ids: List[int] = []               # banks they already have a relationship with
+    current_cards: List[CurrentCardAnswer] = []
+    annual_income: int = Field(ge=0)
+    optimizing_for: OptimizationGoal
+    authorized_user: List[AuthorizedUserAnswer] = []   # empty = never an authorized user
+
+    @field_validator("top_spending_category")
+    @classmethod
+    def _user_facing_category(cls, v):
+        if v not in USER_SPENDING_CATEGORIES:
+            raise ValueError(f"'{v.value}' is not a spending category a user can pick")
+        return v
+
+    @model_validator(mode="after")
+    def _no_duplicates(self):
+        if len(set(self.prior_bank_ids)) != len(self.prior_bank_ids):
+            raise ValueError("prior_bank_ids has duplicates")
+        card_ids = [c.card_id for c in self.current_cards]
+        if len(set(card_ids)) != len(card_ids):
+            raise ValueError("current_cards has duplicates")
+        return self

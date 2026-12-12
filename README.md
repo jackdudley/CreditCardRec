@@ -29,6 +29,7 @@ Card data lives in three CSVs in `backend/seeds/`, linked by name:
 | `banks.csv` | `name, relationship_bank, transfer_points_value_cents, reports_under_eighteen` |
 | `cards.csv` | `name, bank, card_type, annual_fee, foreign_transaction_fee, reward_structure, sub_max_value, sub_min_spend, sub_months, sub_description, last_verified` |
 | `card_categories.csv` | `card, category, rate, cap, cap_period` |
+| `card_sources.csv` | `card, sources, as_of, notes`: where each card's data came from and caveats. Not loaded into the DB. |
 
 After editing, load them into the running DB (no rebuild needed):
 
@@ -36,13 +37,20 @@ After editing, load them into the running DB (no rebuild needed):
 ./db/reseed.sh
 ```
 
-It replaces all banks/cards/categories with what's in the CSVs, in one transaction: if any row is bad, nothing changes and the error names the file and line.
+It makes the DB match the CSVs in one transaction: if any row is bad, nothing changes and the error names the file and line.
+
+Banks and cards are matched by **name** and updated in place, so their ids don't change and users' onboarding answers (current cards, bank relationships, authorized-user history) survive a reseed. What that means when you edit the CSVs:
+- Changing a card's fees, rewards, etc. is safe.
+- Removing a card deletes it, and it disappears from users' current cards; authorized-user entries keep the bank but lose the card.
+- **Renaming** a card counts as removing it and adding a new one, so users who held it lose it.
+- Removing a bank fails if any user lists it in their authorized-user history; keep it in `banks.csv`.
 
 Conventions:
 - **rate** is reward units per $1: `5` = 5% cash back or 5x points. Max `99.99`.
 - **cap** is in dollars and needs a **cap_period** (`monthly`, `quarterly`, `annual`). Leave both empty for no cap.
 - **sub_max_value** is in the card's reward units (points, or dollars for cashback). `sub_min_spend` dollars within `sub_months` months.
 - **last_verified** (required) is the date you last checked the card's terms on the issuer's site, `YYYY-MM-DD`. Update it whenever you re-check a card.
+- **foreign_transaction_fee** is a percent: `3` = 3%, `0` = none.
 - Empty cell = NULL. Empty `annual_fee` / `foreign_transaction_fee` = 0. Quote cells that contain commas.
 - **category** is one of the values in `migrations/001_create_enums.sql` and `004_card_details.sql`, e.g. `dining`, `groceries`, `general`, `rotating` (quarterly rotating bonus), `top_spend_category`, `choice_category`, `portal_travel`, `cobrand_merchant`.
 - One row per (card, category). Categories overlap on purpose (`travel` vs `airfare`); the recommender decides which applies.
@@ -62,3 +70,19 @@ Example Student Card,general,1,,
 ```
 
 Inspect the data with `docker compose exec db psql -U postgres -d creditcardrec`.
+
+## Initial user form
+
+`OnboardingForm` (`src/model/user.py`) holds the answers to the onboarding questions. Save it with `UserService.submit_onboarding(user_id, form)`, which writes everything in one transaction and replaces any earlier answers.
+
+| Question | Field | Stored in |
+|---|---|---|
+| Spending category (most) | `top_spending_category` | `users.top_spending_category` |
+| Prior relationship with bank | `prior_bank_ids` | `user_bank_relationships` |
+| Current cards | `current_cards` (`card_id`, optional `opened_on`) | `user_cards` |
+| Income | `annual_income` | `users.annual_income` |
+| Optimizing for | `optimizing_for`: `travel` or `cashback` | `users.optimizing_for` |
+| Authorized user history | `authorized_user` (`bank_id`, optional `card_id`, `since`, `add_after_age_eighteen`) | `authorized_user_info` |
+
+`users.onboarded_at` is set when the form is submitted. An empty `authorized_user` list means they were never an authorized user.
+

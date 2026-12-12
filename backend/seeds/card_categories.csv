@@ -1,1 +1,160 @@
 card,category,rate,cap,cap_period
+Chase Sapphire Preferred,portal_travel,5,,
+Chase Sapphire Preferred,dining,3,,
+Chase Sapphire Preferred,gas,3,,
+Chase Sapphire Preferred,ev_charging,3,,
+Chase Sapphire Preferred,streaming,3,,
+Chase Sapphire Preferred,travel,2,,
+Chase Sapphire Preferred,general,1,,
+Chase Sapphire Reserve,portal_travel,8,,
+Chase Sapphire Reserve,airfare,4,,
+Chase Sapphire Reserve,hotels,4,,
+Chase Sapphire Reserve,dining,3,,
+Chase Sapphire Reserve,general,1,,
+Chase Freedom Unlimited,portal_travel,5,,
+Chase Freedom Unlimited,dining,3,,
+Chase Freedom Unlimited,drugstores,3,,
+Chase Freedom Unlimited,general,1.5,,
+Chase Freedom Flex,rotating,5,1500,quarterly
+Chase Freedom Flex,portal_travel,5,,
+Chase Freedom Flex,dining,3,,
+Chase Freedom Flex,drugstores,3,,
+Chase Freedom Flex,general,1,,
+Chase Freedom Rise,general,1.5,,
+Ink Business Unlimited,general,1.5,,
+Ink Business Cash,office_supplies,5,25000,annual
+Ink Business Cash,internet_cable,5,25000,annual
+Ink Business Cash,phone,5,25000,annual
+Ink Business Cash,gas,2,25000,annual
+Ink Business Cash,dining,2,25000,annual
+Ink Business Cash,general,1,,
+Ink Business Preferred,travel,3,150000,annual
+Ink Business Preferred,shipping,3,150000,annual
+Ink Business Preferred,advertising,3,150000,annual
+Ink Business Preferred,internet_cable,3,150000,annual
+Ink Business Preferred,phone,3,150000,annual
+Ink Business Preferred,general,1,,
+American Express Gold Card,dining,4,50000,annual
+American Express Gold Card,groceries,4,25000,annual
+American Express Gold Card,portal_hotels_car_rentals,5,,
+American Express Gold Card,airfare,3,,
+American Express Gold Card,general,1,,
+The Platinum Card from American Express,airfare,5,500000,annual
+The Platinum Card from American Express,portal_hotels_car_rentals,5,,
+The Platinum Card from American Express,general,1,,
+Blue Cash Preferred Card from American Express,groceries,6,6000,annual
+Blue Cash Preferred Card from American Express,streaming,6,,
+Blue Cash Preferred Card from American Express,public_transit,3,,
+Blue Cash Preferred Card from American Express,rideshare,3,,
+Blue Cash Preferred Card from American Express,gas,3,,
+Blue Cash Preferred Card from American Express,general,1,,
+Blue Cash Everyday Card from American Express,groceries,3,6000,annual
+Blue Cash Everyday Card from American Express,online_retail,3,6000,annual
+Blue Cash Everyday Card from American Express,gas,3,6000,annual
+Blue Cash Everyday Card from American Express,general,1,,
+Delta SkyMiles Gold American Express Card,dining,2,,
+Delta SkyMiles Gold American Express Card,groceries,2,,
+Delta SkyMiles Gold American Express Card,cobrand_merchant,2,,
+Delta SkyMiles Gold American Express Card,general,1,,
+Hilton Honors American Express Card,cobrand_merchant,7,,
+Hilton Honors American Express Card,dining,5,,
+Hilton Honors American Express Card,groceries,5,,
+Hilton Honors American Express Card,gas,5,,
+Hilton Honors American Express Card,general,3,,
+Capital One Venture X Rewards,portal_hotels_car_rentals,10,,
+Capital One Venture X Rewards,portal_flights,5,,
+Capital One Venture X Rewards,general,2,,
+Capital One Venture Rewards,portal_hotels_car_rentals,5,,
+Capital One Venture Rewards,general,2,,
+Capital One VentureOne Rewards,portal_hotels_car_rentals,5,,
+Capital One VentureOne Rewards,general,1.25,,
+Capital One Quicksilver Rewards,portal_hotels_car_rentals,5,,
+Capital One Quicksilver Rewards,general,1.5,,
+Capital One QuicksilverOne Rewards,portal_hotels_car_rentals,5,,
+Capital One QuicksilverOne Rewards,general,1.5,,
+Capital One Quicksilver Rewards for Students,portal_hotels_car_rentals,5,,
+Capital One Quicksilver Rewards for Students,general,1.5,,
+Capital One Quicksilver Secured Rewards,portal_hotels_car_rentals,5,,
+Capital One Quicksilver Secured Rewards,general,1.5,,
+Capital One Savor Rewards,groceries,3,,
+Capital One Savor Rewards,dining,3,,
+Capital One Savor Rewards,entertainment,3,,
+Capital One Savor Rewards,streaming,3,,
+Capital One Savor Rewards,portal_hotels_car_rentals,5,,
+Capital One Savor Rewards,general,1,,
+Capital One Savor Rewards for Students,groceries,3,,
+Capital One Savor Rewards for Students,dining,3,,
+Capital One Savor Rewards for Students,entertainment,3,,
+Capital One Savor Rewards for Students,streaming,3,,
+Capital One Savor Rewards for Students,portal_hotels_car_rentals,5,,
+Capital One Savor Rewards for Students,general,1,,
+Discover it Cash Back,rotating,5,1500,quarterly
+Discover it Cash Back,general,1,,
+Discover it Student Cash Back,rotating,5,1500,quarterly
+Discover it Student Cash Back,general,1,,
+Discover it Secured Cash Back,rotating,5,1500,quarterly
+Discover it Secured Cash Back,general,1,,
+Discover it Chrome Gas & Restaurants,gas,2,1000,quarterly
+Discover it Chrome Gas & Restaurants,dining,2,1000,quarterly
+Discover it Chrome Gas & Restaurants,general,1,,
+Discover it Miles,general,1.5,,
+Citi Double Cash Card,general,2,,
+Citi Double Cash Card,portal_hotels_car_rentals,5,,
+Citi Strata Card,portal_hotels_car_rentals,5,,
+Citi Strata Card,groceries,3,,
+Citi Strata Card,gas,3,,
+Citi Strata Card,ev_charging,3,,
+Citi Strata Card,public_transit,3,,
+Citi Strata Card,choice_category,3,,
+Citi Strata Card,dining,2,,
+Citi Strata Card,general,1,,
+Citi Strata Premier Card,portal_hotels_car_rentals,10,,
+Citi Strata Premier Card,airfare,3,,
+Citi Strata Premier Card,hotels,3,,
+Citi Strata Premier Card,dining,3,,
+Citi Strata Premier Card,groceries,3,,
+Citi Strata Premier Card,gas,3,,
+Citi Strata Premier Card,ev_charging,3,,
+Citi Strata Premier Card,general,1,,
+Citi Strata Elite Card,portal_hotels_car_rentals,12,,
+Citi Strata Elite Card,portal_flights,6,,
+Citi Strata Elite Card,dining,3,,
+Citi Strata Elite Card,general,1.5,,
+Costco Anywhere Visa Card by Citi,gas,4,7000,annual
+Costco Anywhere Visa Card by Citi,ev_charging,4,7000,annual
+Costco Anywhere Visa Card by Citi,dining,3,,
+Costco Anywhere Visa Card by Citi,travel,3,,
+Costco Anywhere Visa Card by Citi,cobrand_merchant,2,,
+Costco Anywhere Visa Card by Citi,general,1,,
+Bank of America Customized Cash Rewards,choice_category,3,2500,quarterly
+Bank of America Customized Cash Rewards,groceries,2,2500,quarterly
+Bank of America Customized Cash Rewards,wholesale_clubs,2,2500,quarterly
+Bank of America Customized Cash Rewards,general,1,,
+Bank of America Unlimited Cash Rewards,general,1.5,,
+Bank of America Unlimited Cash Rewards for Students,general,1.5,,
+Bank of America Travel Rewards,general,1.5,,
+Bank of America Travel Rewards,portal_travel,3,,
+Bank of America Travel Rewards for Students,general,1.5,,
+Bank of America Travel Rewards for Students,portal_travel,3,,
+Bank of America Premium Rewards,travel,2,,
+Bank of America Premium Rewards,dining,2,,
+Bank of America Premium Rewards,general,1.5,,
+Wells Fargo Active Cash Card,general,2,,
+Wells Fargo Autograph Card,dining,3,,
+Wells Fargo Autograph Card,travel,3,,
+Wells Fargo Autograph Card,public_transit,3,,
+Wells Fargo Autograph Card,gas,3,,
+Wells Fargo Autograph Card,ev_charging,3,,
+Wells Fargo Autograph Card,streaming,3,,
+Wells Fargo Autograph Card,phone,3,,
+Wells Fargo Autograph Card,general,1,,
+U.S. Bank Cash+ Visa Signature Card,choice_category,5,2000,quarterly
+U.S. Bank Cash+ Visa Signature Card,portal_travel,5,,
+U.S. Bank Cash+ Visa Signature Card,general,1,,
+U.S. Bank Altitude Go Visa Signature Card,dining,4,2000,quarterly
+U.S. Bank Altitude Go Visa Signature Card,groceries,2,,
+U.S. Bank Altitude Go Visa Signature Card,gas,2,,
+U.S. Bank Altitude Go Visa Signature Card,ev_charging,2,,
+U.S. Bank Altitude Go Visa Signature Card,streaming,2,,
+U.S. Bank Altitude Go Visa Signature Card,general,1,,
+U.S. Bank Smartly Visa Signature Card,general,2,,
